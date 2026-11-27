@@ -23,13 +23,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.hc.client5.http.auth.AuthScope;
-import org.apache.hc.client5.http.auth.CredentialsProvider;
 import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
-import org.apache.hc.client5.http.impl.auth.CredentialsProviderBuilder;
+import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
@@ -72,19 +70,17 @@ class RabbitMQQueueMonitor {
    */
   public RabbitMQQueueMonitor(final ConnectionConfiguration configuration) {
     this.configuration = configuration;
-    final CredentialsProvider credsProvider = CredentialsProviderBuilder.create()
-        .add(
-            new AuthScope(configuration.getBrokerHost(), configuration.getBrokerManagementPort()),
-            new UsernamePasswordCredentials(configuration.getBrokerUsername(), configuration.getBrokerPassword().toCharArray()))
-        .build();
     httpClient = HttpClientBuilder.create()
         .setConnectionManager(getDefaultConnectionManager())
         .setDefaultRequestConfig(getDefaultRequestConfig())
-        .setDefaultCredentialsProvider(credsProvider)
         .build();
     targetHost = new HttpHost("http", configuration.getBrokerHost(), configuration.getBrokerManagementPort());
+    // Generate BASIC scheme object and pre-emptively set the credentials (saves a roundtrip to figure out it should do so)
+    final BasicScheme basicAuth = new BasicScheme();
+    basicAuth.initPreemptive(new UsernamePasswordCredentials(configuration.getBrokerUsername(), configuration.getBrokerPassword().toCharArray()));
 
     context = HttpClientContext.create();
+    context.resetAuthExchange(targetHost, basicAuth);
   }
 
   /**
