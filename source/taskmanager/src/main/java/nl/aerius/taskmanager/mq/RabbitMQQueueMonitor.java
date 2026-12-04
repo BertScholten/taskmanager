@@ -139,7 +139,7 @@ class RabbitMQQueueMonitor {
   }
 
   protected JsonNode getJsonResultFromApi(final String apiPath) throws IOException {
-    final URI uri = URI.create("http://" + configuration.getBrokerHost() + ":" + configuration.getBrokerHost() + apiPath);
+    final URI uri = URI.create("http://" + configuration.getBrokerHost() + ":" + configuration.getBrokerManagementPort() + apiPath);
 
     return httpClient.execute(targetHost, new HttpGet(uri), context, response -> {
       if (response.getCode() == HttpStatus.SC_OK) {
